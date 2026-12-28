@@ -1,0 +1,1 @@
+Add cancelling of an order. An order can be cancelled only while it is not shipped, and only within 14 days after it was placed. Keep when and why it was cancelled. Add tests.

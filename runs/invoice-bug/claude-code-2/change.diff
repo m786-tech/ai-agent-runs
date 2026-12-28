@@ -1,0 +1,54 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..1e7a8cd 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,19 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
+-        return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
+-            .ToList();
++
++        // Round the running discount, not each share: separately rounded shares need not add up to the discount.
++        // AwayFromZero, because banker's rounding could give a line a larger discount than its own total.
++        var invoice = new List<InvoiceLine>(lines.Count);
++        var runningTotal = 0m;
++        var discounted = 0m;
++        foreach (var line in lines)
++        {
++            runningTotal += line.Total;
++            var runningDiscount = Math.Round(discount * runningTotal / total, 2, MidpointRounding.AwayFromZero);
++            invoice.Add(new InvoiceLine(line.Product, line.Total - (runningDiscount - discounted)));
++            discounted = runningDiscount;
++        }
++        return invoice;
+     }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..b847bcb 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -17,4 +17,22 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Theory]
++    [InlineData(new[] { 1000, 1000, 1000 }, 1000)] // separately rounded shares are a cent short
++    [InlineData(new[] { 1000, 1000, 1000 }, 2000)] // separately rounded shares are a cent over
++    [InlineData(new[] { 1, 1, 1, 1 }, 2)]          // shares of exactly half a cent
++    [InlineData(new[] { 999, 0, 1, 2500 }, 777)]
++    [InlineData(new[] { 333, 333, 334 }, 1000)]    // everything discounted
++    public void TestInvoiceLinesAddUpToDiscountedTotal(int[] priceCents, int discountCents)
++    {
++        var lines = priceCents.Select(cents => new OrderLine("Mug", 1, cents / 100m)).ToList();
++        var discount = discountCents / 100m;
++
++        var invoice = Invoice.Create(lines, discount);
++
++        Assert.Equal(lines.Sum(line => line.Total) - discount, invoice.Sum(line => line.Amount));
++        Assert.All(invoice.Zip(lines), pair => Assert.InRange(pair.First.Amount, 0m, pair.Second.Total));
++        Assert.All(invoice, line => Assert.Equal(Math.Round(line.Amount, 2), line.Amount));
++    }
+ }

@@ -1,0 +1,61 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..ac79e90 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,19 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
+-        return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
+-            .ToList();
++
++        // Rounding each share on its own lets the errors add up, so the shares would miss the discount by some cents.
++        // Round the running discount instead: the last one is the whole discount, so the shares always add up to it.
++        var invoice = new List<InvoiceLine>(lines.Count);
++        var runningTotal = 0m;
++        var discounted = 0m;
++        foreach (var line in lines)
++        {
++            runningTotal += line.Total;
++            var runningDiscount = Math.Round(discount * runningTotal / total, 2, MidpointRounding.AwayFromZero);
++            invoice.Add(new InvoiceLine(line.Product, line.Total - (runningDiscount - discounted)));
++            discounted = runningDiscount;
++        }
++        return invoice;
+     }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..b1d014a 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -1,3 +1,5 @@
++using System.Globalization;
++
+ namespace Shop.Tests;
+ 
+ public class OrderTests
+@@ -17,4 +19,23 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Theory]
++    [InlineData("10.00 10.00 10.00", "10.00")] // each share is 3.333..., rounds down
++    [InlineData("10.00 10.00 10.00", "5.00")] // each share is 1.666..., rounds up
++    [InlineData("0.01 0.01 0.01 0.01", "0.02")] // each share is exactly half a cent
++    [InlineData("19.99 0.00 4.95 0.01", "7.77")]
++    [InlineData("19.99 4.95 0.01", "24.95")] // everything is discounted
++    public void TestInvoiceLinesAddUpToTotalMinusDiscount(string prices, string discountText)
++    {
++        var lines = prices.Split(' ')
++            .Select(price => new OrderLine("Mug", 1, decimal.Parse(price, CultureInfo.InvariantCulture)))
++            .ToList();
++        var discount = decimal.Parse(discountText, CultureInfo.InvariantCulture);
++
++        var invoice = Invoice.Create(lines, discount);
++
++        Assert.Equal(lines.Sum(line => line.Total) - discount, invoice.Sum(line => line.Amount));
++        Assert.All(invoice.Zip(lines), pair => Assert.InRange(pair.First.Amount, 0m, pair.Second.Total));
++    }
+ }

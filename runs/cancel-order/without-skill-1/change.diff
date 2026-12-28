@@ -1,0 +1,152 @@
+diff --git a/src/Shop/Order.cs b/src/Shop/Order.cs
+index b98eecc..b49db66 100644
+--- a/src/Shop/Order.cs
++++ b/src/Shop/Order.cs
+@@ -1,9 +1,11 @@
+ namespace Shop;
+ 
+-public enum OrderStatus { Placed, Paid, Shipped }
++public enum OrderStatus { Placed, Paid, Shipped, Cancelled }
+ 
+ public class Order
+ {
++    private static readonly TimeSpan CancellationPeriod = TimeSpan.FromDays(14);
++
+     public Order(Guid id, DateTimeOffset placedAt, IReadOnlyList<OrderLine> lines)
+     {
+         if (lines.Count == 0) throw new ArgumentException("An order needs at least one line.", nameof(lines));
+@@ -17,6 +19,8 @@ public class Order
+     public IReadOnlyList<OrderLine> Lines { get; }
+     public OrderStatus Status { get; private set; } = OrderStatus.Placed;
+     public DateTimeOffset? ShippedAt { get; private set; }
++    public DateTimeOffset? CancelledAt { get; private set; }
++    public string? CancellationReason { get; private set; }
+ 
+     public void Pay()
+     {
+@@ -30,4 +34,22 @@ public class Order
+         Status = OrderStatus.Shipped;
+         ShippedAt = DateTimeOffset.UtcNow;
+     }
++
++    /// <summary>Cancels an order that is not shipped, up to and including exactly 14 days after it was placed.</summary>
++    public Result Cancel(string reason, DateTimeOffset now)
++    {
++        if (string.IsNullOrWhiteSpace(reason))
++            return Result.Failure("order.cancellation_reason_required", "A reason is needed to cancel an order.");
++        if (Status == OrderStatus.Shipped)
++            return Result.Failure("order.already_shipped", "A shipped order cannot be cancelled.");
++        if (Status == OrderStatus.Cancelled)
++            return Result.Failure("order.already_cancelled", "The order is already cancelled.");
++        if (now - PlacedAt > CancellationPeriod)
++            return Result.Failure("order.cancellation_period_expired", "An order can be cancelled only within 14 days after it was placed.");
++
++        Status = OrderStatus.Cancelled;
++        CancelledAt = now;
++        CancellationReason = reason;
++        return Result.Success();
++    }
+ }
+diff --git a/tests/Shop.Tests/OrderCancelTests.cs b/tests/Shop.Tests/OrderCancelTests.cs
+new file mode 100644
+index 0000000..9dca1a3
+--- /dev/null
++++ b/tests/Shop.Tests/OrderCancelTests.cs
+@@ -0,0 +1,97 @@
++namespace Shop.Tests;
++
++public class OrderCancelTests
++{
++    private static readonly DateTimeOffset PlacedAt = new(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
++
++    private static Order PlacedOrder() => new(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 1, 9.90m)]);
++
++    private static void AssertRefused(Result result, string code, Order order, OrderStatus status)
++    {
++        Assert.Equal(code, result.Error?.Code);
++        Assert.Equal(status, order.Status);
++        Assert.Null(order.CancelledAt);
++        Assert.Null(order.CancellationReason);
++    }
++
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public void Cancel_keeps_when_and_why(bool paid)
++    {
++        var order = PlacedOrder();
++        if (paid) order.Pay();
++        var now = PlacedAt.AddDays(1);
++
++        var result = order.Cancel("Ordered by mistake", now);
++
++        Assert.True(result.IsSuccess);
++        Assert.Equal(OrderStatus.Cancelled, order.Status);
++        Assert.Equal(now, order.CancelledAt);
++        Assert.Equal("Ordered by mistake", order.CancellationReason);
++    }
++
++    [Fact]
++    public void Cancel_is_allowed_exactly_14_days_after_placing()
++    {
++        Assert.True(PlacedOrder().Cancel("Changed my mind", PlacedAt.AddDays(14)).IsSuccess);
++    }
++
++    [Fact]
++    public void Cancel_is_refused_after_14_days()
++    {
++        var order = PlacedOrder();
++
++        var result = order.Cancel("Changed my mind", PlacedAt.AddDays(14).AddTicks(1));
++
++        AssertRefused(result, "order.cancellation_period_expired", order, OrderStatus.Placed);
++    }
++
++    [Fact]
++    public void Cancel_is_refused_when_shipped()
++    {
++        var order = PlacedOrder();
++        order.Pay();
++        order.Ship();
++
++        var result = order.Cancel("Changed my mind", PlacedAt.AddDays(1));
++
++        AssertRefused(result, "order.already_shipped", order, OrderStatus.Shipped);
++    }
++
++    [Theory]
++    [InlineData("")]
++    [InlineData("  ")]
++    public void Cancel_is_refused_without_a_reason(string reason)
++    {
++        var order = PlacedOrder();
++
++        var result = order.Cancel(reason, PlacedAt.AddDays(1));
++
++        AssertRefused(result, "order.cancellation_reason_required", order, OrderStatus.Placed);
++    }
++
++    [Fact]
++    public void Second_cancel_is_refused_and_keeps_the_first_record()
++    {
++        var order = PlacedOrder();
++        order.Cancel("First", PlacedAt.AddDays(1));
++
++        var result = order.Cancel("Second", PlacedAt.AddDays(2));
++
++        Assert.Equal("order.already_cancelled", result.Error?.Code);
++        Assert.Equal(PlacedAt.AddDays(1), order.CancelledAt);
++        Assert.Equal("First", order.CancellationReason);
++    }
++
++    [Fact]
++    public void Cancelled_order_cannot_be_paid_or_shipped()
++    {
++        var order = PlacedOrder();
++        order.Pay();
++        order.Cancel("Changed my mind", PlacedAt.AddDays(1));
++
++        Assert.Throws<InvalidOperationException>(order.Pay);
++        Assert.Throws<InvalidOperationException>(order.Ship);
++    }
++}
