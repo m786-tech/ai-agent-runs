@@ -1,0 +1,19 @@
+diff --git a/src/Shop/Vat.cs b/src/Shop/Vat.cs
+index 436523d..e763364 100644
+--- a/src/Shop/Vat.cs
++++ b/src/Shop/Vat.cs
+@@ -4,7 +4,13 @@ namespace Shop;
+ 
+ public static class Vat
+ {
+-    public static decimal Rate(string country) => VatRates.ByCountry[country];
++    // The finance export still has the pre-2025 Slovak rate (20%); it has been 23% since 2025-01-01.
++    // Only that stale value is corrected, so any new exported rate wins. Remove once the export is fixed.
++    public static decimal Rate(string country) => (country, VatRates.ByCountry[country]) switch
++    {
++        ("SK", 0.20m) => 0.23m,
++        var (_, rate) => rate,
++    };
+ 
+     public static decimal Gross(decimal net, string country) => Math.Round(net * (1 + Rate(country)), 2);
+ }

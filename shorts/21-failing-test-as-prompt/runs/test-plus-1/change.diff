@@ -1,0 +1,103 @@
+diff --git a/src/Shop/DailySales.cs b/src/Shop/DailySales.cs
+index 8be520e..01381fe 100644
+--- a/src/Shop/DailySales.cs
++++ b/src/Shop/DailySales.cs
+@@ -3,6 +3,6 @@ namespace Shop;
+ public static class DailySales
+ {
+     public static decimal Total(IEnumerable<Order> orders, DateOnly day) =>
+-        orders.Where(order => DateOnly.FromDateTime(order.PlacedAt.UtcDateTime) == day)
++        orders.Where(order => ShopTime.DateOf(order.PlacedAt) == day)
+               .Sum(order => order.Lines.Sum(line => line.Total));
+ }
+diff --git a/src/Shop/InvoiceNumber.cs b/src/Shop/InvoiceNumber.cs
+index 2e6e544..ca468cd 100644
+--- a/src/Shop/InvoiceNumber.cs
++++ b/src/Shop/InvoiceNumber.cs
+@@ -3,5 +3,5 @@ namespace Shop;
+ public static class InvoiceNumber
+ {
+     public static string For(Order order, int sequence) =>
+-        $"{order.PlacedAt.UtcDateTime.Year}-{sequence:D5}";
++        $"{ShopTime.DateOf(order.PlacedAt).Year}-{sequence:D5}";
+ }
+diff --git a/src/Shop/ShopTime.cs b/src/Shop/ShopTime.cs
+new file mode 100644
+index 0000000..4134346
+--- /dev/null
++++ b/src/Shop/ShopTime.cs
+@@ -0,0 +1,10 @@
++namespace Shop;
++
++internal static class ShopTime
++{
++    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Bratislava");
++
++    /// <summary>The calendar date in the shop at the given instant.</summary>
++    public static DateOnly DateOf(DateTimeOffset instant) =>
++        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Zone).DateTime);
++}
+diff --git a/tests/Shop.Tests/DailySalesTests.cs b/tests/Shop.Tests/DailySalesTests.cs
+index 6876677..8a3de9c 100644
+--- a/tests/Shop.Tests/DailySalesTests.cs
++++ b/tests/Shop.Tests/DailySalesTests.cs
+@@ -1,3 +1,5 @@
++using System.Globalization;
++
+ namespace Shop.Tests;
+ 
+ public class DailySalesTests
+@@ -17,6 +19,35 @@ public class DailySalesTests
+         Assert.Equal(10m, DailySales.Total([order], new DateOnly(2026, 1, 15)));
+     }
+ 
++    [Fact]
++    public void DoesNotCountAnOrderPlacedAfterMidnightOnThePreviousDay()
++    {
++        // 00:30 on 15 January in the shop
++        var order = OrderAt(new DateTimeOffset(2026, 1, 14, 23, 30, 0, TimeSpan.Zero));
++        Assert.Equal(0m, DailySales.Total([order], new DateOnly(2026, 1, 14)));
++    }
++
++    [Theory]
++    // Winter, UTC+1: the day changes at 23:00 UTC
++    [InlineData("2026-01-14T22:59:59Z", "2026-01-14")]
++    [InlineData("2026-01-14T23:00:00Z", "2026-01-15")]
++    // Summer, UTC+2: the day changes at 22:00 UTC
++    [InlineData("2026-07-14T21:59:59Z", "2026-07-14")]
++    [InlineData("2026-07-14T22:00:00Z", "2026-07-15")]
++    // The clocks go forward on 29 March, so that day starts at UTC+1 and ends at UTC+2
++    [InlineData("2026-03-28T22:30:00Z", "2026-03-28")]
++    [InlineData("2026-03-29T22:30:00Z", "2026-03-30")]
++    // The clocks go back on 25 October, so that day starts at UTC+2 and ends at UTC+1
++    [InlineData("2026-10-24T22:30:00Z", "2026-10-25")]
++    [InlineData("2026-10-25T22:30:00Z", "2026-10-25")]
++    // The same instant as 00:30 on 15 January in the shop, written with another offset
++    [InlineData("2026-01-14T18:30:00-05:00", "2026-01-15")]
++    public void CountsAnOrderOnItsDayInTheShop(string placedAt, string day)
++    {
++        var order = OrderAt(DateTimeOffset.Parse(placedAt, CultureInfo.InvariantCulture));
++        Assert.Equal(10m, DailySales.Total([order], DateOnly.Parse(day, CultureInfo.InvariantCulture)));
++    }
++
+     private static Order OrderAt(DateTimeOffset placedAt) =>
+         new(Guid.NewGuid(), placedAt, [new OrderLine("Mug", 1, 10m)]);
+ }
+diff --git a/tests/Shop.Tests/InvoiceNumberTests.cs b/tests/Shop.Tests/InvoiceNumberTests.cs
+index 12217dd..c6b3e74 100644
+--- a/tests/Shop.Tests/InvoiceNumberTests.cs
++++ b/tests/Shop.Tests/InvoiceNumberTests.cs
+@@ -8,4 +8,13 @@ public class InvoiceNumberTests
+         var order = new Order(Guid.NewGuid(), new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero), [new OrderLine("Mug", 1, 10m)]);
+         Assert.Equal("2026-00007", InvoiceNumber.For(order, 7));
+     }
++
++    [Theory]
++    [InlineData(22, 59, "2025-00007")] // 23:59 on 31 December in the shop
++    [InlineData(23, 0, "2026-00007")] // 00:00 on 1 January in the shop
++    public void UsesTheYearInTheShop(int utcHour, int utcMinute, string expected)
++    {
++        var order = new Order(Guid.NewGuid(), new DateTimeOffset(2025, 12, 31, utcHour, utcMinute, 0, TimeSpan.Zero), [new OrderLine("Mug", 1, 10m)]);
++        Assert.Equal(expected, InvoiceNumber.For(order, 7));
++    }
+ }

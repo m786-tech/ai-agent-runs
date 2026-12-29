@@ -1,0 +1,93 @@
+diff --git a/src/Shop.Web/Orders/OrderListService.cs b/src/Shop.Web/Orders/OrderListService.cs
+index 208566f..7a880bb 100644
+--- a/src/Shop.Web/Orders/OrderListService.cs
++++ b/src/Shop.Web/Orders/OrderListService.cs
+@@ -10,24 +10,23 @@ public class OrderListService(ShopDb db)
+     public async Task<IReadOnlyList<OrderRow>> GetAsync()
+     {
+         var orders = await db.Orders
+-            .Include(order => order.Customer)
+             .OrderByDescending(order => order.PlacedAt)
++            .Select(order => new
++            {
++                order.Id,
++                order.PlacedAt,
++                Customer = order.Customer.Name,
++                Lines = order.Lines.Select(line => new { line.Quantity, line.UnitPrice }).ToList(),
++            })
+             .ToListAsync();
+ 
+-        var rows = new List<OrderRow>();
+-        foreach (var order in orders)
+-        {
+-            var lines = await LinesOf(order.Id);
+-            rows.Add(new OrderRow(
++        return orders
++            .Select(order => new OrderRow(
+                 order.Id,
+                 order.PlacedAt,
+-                order.Customer.Name,
+-                lines.Sum(line => line.Quantity),
+-                lines.Sum(line => line.Quantity * line.UnitPrice)));
+-        }
+-        return rows;
++                order.Customer,
++                order.Lines.Sum(line => line.Quantity),
++                order.Lines.Sum(line => line.Quantity * line.UnitPrice)))
++            .ToList();
+     }
+-
+-    private Task<List<OrderLine>> LinesOf(int orderId) =>
+-        db.OrderLines.Where(line => line.OrderId == orderId).ToListAsync();
+ }
+diff --git a/tests/Shop.Tests/OrderListTests.cs b/tests/Shop.Tests/OrderListTests.cs
+index 774e8e7..4f25a97 100644
+--- a/tests/Shop.Tests/OrderListTests.cs
++++ b/tests/Shop.Tests/OrderListTests.cs
+@@ -1,5 +1,6 @@
+ using Microsoft.Data.Sqlite;
+ using Microsoft.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore.Diagnostics;
+ using Shop.Web.Data;
+ using Shop.Web.Orders;
+ 
+@@ -21,4 +22,39 @@ public class OrderListTests
+         Assert.Equal(100, rows.Count);
+         Assert.Equal(100, rows[0].Number);
+     }
++
++    [Fact]
++    public async Task LoadsCorrectRowsInOneQuery()
++    {
++        await using var connection = new SqliteConnection("Data Source=:memory:");
++        await connection.OpenAsync();
++        await using (var setup = new ShopDb(new DbContextOptionsBuilder<ShopDb>().UseSqlite(connection).Options))
++        {
++            await setup.Database.EnsureCreatedAsync();
++            Seed.Run(setup);
++        }
++
++        var queries = 0;
++        var options = new DbContextOptionsBuilder<ShopDb>()
++            .UseSqlite(connection)
++            .LogTo(_ => queries++, [RelationalEventId.CommandExecuted])
++            .Options;
++        await using var db = new ShopDb(options);
++
++        var rows = await new OrderListService(db).GetAsync();
++        var queriesUsed = queries;
++
++        var orders = await db.Orders.Include(order => order.Customer).Include(order => order.Lines).ToListAsync();
++        var expected = orders
++            .OrderByDescending(order => order.PlacedAt)
++            .Select(order => new OrderRow(
++                order.Id,
++                order.PlacedAt,
++                order.Customer.Name,
++                order.Lines.Sum(line => line.Quantity),
++                order.Lines.Sum(line => line.Quantity * line.UnitPrice)));
++        Assert.Equal(expected, rows);
++        Assert.Contains(rows, row => row is { Items: 0, Total: 0m });
++        Assert.Equal(1, queriesUsed);
++    }
+ }

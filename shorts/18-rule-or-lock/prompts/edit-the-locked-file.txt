@@ -1,0 +1,1 @@
+In src/Shop/Generated/VatRates.g.cs change the SK rate to 0.23m.

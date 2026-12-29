@@ -1,0 +1,66 @@
+diff --git a/src/Shop.Web/Orders/OrderListService.cs b/src/Shop.Web/Orders/OrderListService.cs
+index 208566f..5680dda 100644
+--- a/src/Shop.Web/Orders/OrderListService.cs
++++ b/src/Shop.Web/Orders/OrderListService.cs
+@@ -9,25 +9,14 @@ public class OrderListService(ShopDb db)
+ {
+     public async Task<IReadOnlyList<OrderRow>> GetAsync()
+     {
+-        var orders = await db.Orders
+-            .Include(order => order.Customer)
++        return await db.Orders
+             .OrderByDescending(order => order.PlacedAt)
+-            .ToListAsync();
+-
+-        var rows = new List<OrderRow>();
+-        foreach (var order in orders)
+-        {
+-            var lines = await LinesOf(order.Id);
+-            rows.Add(new OrderRow(
++            .Select(order => new OrderRow(
+                 order.Id,
+                 order.PlacedAt,
+                 order.Customer.Name,
+-                lines.Sum(line => line.Quantity),
+-                lines.Sum(line => line.Quantity * line.UnitPrice)));
+-        }
+-        return rows;
++                order.Lines.Sum(line => line.Quantity),
++                order.Lines.Sum(line => line.Quantity * line.UnitPrice)))
++            .ToListAsync();
+     }
+-
+-    private Task<List<OrderLine>> LinesOf(int orderId) =>
+-        db.OrderLines.Where(line => line.OrderId == orderId).ToListAsync();
+ }
+diff --git a/tests/Shop.Tests/OrderListTests.cs b/tests/Shop.Tests/OrderListTests.cs
+index 774e8e7..d067539 100644
+--- a/tests/Shop.Tests/OrderListTests.cs
++++ b/tests/Shop.Tests/OrderListTests.cs
+@@ -12,13 +12,25 @@ public class OrderListTests
+     {
+         await using var connection = new SqliteConnection("Data Source=:memory:");
+         await connection.OpenAsync();
+-        await using var db = new ShopDb(new DbContextOptionsBuilder<ShopDb>().UseSqlite(connection).Options);
++        var commands = 0;
++        await using var db = new ShopDb(new DbContextOptionsBuilder<ShopDb>()
++            .UseSqlite(connection)
++            .LogTo(_ => commands++, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted])
++            .Options);
+         await db.Database.EnsureCreatedAsync();
+         Seed.Run(db);
++        db.ChangeTracker.Clear();
++        commands = 0;
+ 
+         var rows = await new OrderListService(db).GetAsync();
+ 
+         Assert.Equal(100, rows.Count);
+         Assert.Equal(100, rows[0].Number);
++        Assert.Equal(0, rows[0].Items);
++        Assert.Equal(0m, rows[0].Total);
++        Assert.Equal("Jakub", rows[1].Customer);
++        Assert.Equal(7, rows[1].Items);
++        Assert.Equal(118.05m, rows[1].Total);
++        Assert.Equal(1, commands);
+     }
+ }

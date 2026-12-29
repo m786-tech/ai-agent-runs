@@ -1,0 +1,115 @@
+diff --git a/src/Shop/OrderExport.cs b/src/Shop/OrderExport.cs
+new file mode 100644
+index 0000000..87b88b9
+--- /dev/null
++++ b/src/Shop/OrderExport.cs
+@@ -0,0 +1,44 @@
++using ClosedXML.Excel;
++
++namespace Shop;
++
++public static class OrderExport
++{
++    /// <summary>Writes one row per order to an Excel workbook, with timestamps in UTC.</summary>
++    public static void Save(IEnumerable<Order> orders, string filePath)
++    {
++        using var workbook = new XLWorkbook();
++        var sheet = workbook.AddWorksheet("Orders");
++        string[] headers = ["Order ID", "Placed (UTC)", "Status", "Shipped (UTC)", "Quantity", "Total"];
++        for (var i = 0; i < headers.Length; i++)
++            sheet.Cell(1, i + 1).Value = headers[i];
++
++        sheet.Row(1).Style.Font.Bold = true;
++        sheet.SheetView.FreezeRows(1);
++        sheet.Column(1).Width = 40;
++        sheet.Column(3).Width = 14;
++        sheet.Columns(5, 6).Width = 16;
++        sheet.Column(6).Style.NumberFormat.Format = "#,##0.00";
++        foreach (var column in new[] { sheet.Column(2), sheet.Column(4) })
++        {
++            column.Width = 23;
++            column.Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
++        }
++
++        var row = 1;
++        foreach (var order in orders)
++        {
++            row++;
++            sheet.Cell(row, 1).Value = order.Id.ToString();
++            sheet.Cell(row, 2).Value = order.PlacedAt.UtcDateTime;
++            sheet.Cell(row, 3).Value = order.Status.ToString();
++            if (order.ShippedAt is { } shipped)
++                sheet.Cell(row, 4).Value = shipped.UtcDateTime;
++            sheet.Cell(row, 5).Value = order.Lines.Sum(line => (long)line.Quantity);
++            sheet.Cell(row, 6).Value = order.Lines.Sum(line => line.Total);
++        }
++
++        sheet.Range(1, 1, row, headers.Length).SetAutoFilter();
++        workbook.SaveAs(filePath);
++    }
++}
+diff --git a/src/Shop/Shop.csproj b/src/Shop/Shop.csproj
+index 6b512ec..4e10a53 100644
+--- a/src/Shop/Shop.csproj
++++ b/src/Shop/Shop.csproj
+@@ -1 +1,5 @@
+-<Project Sdk="Microsoft.NET.Sdk" />
++<Project Sdk="Microsoft.NET.Sdk">
++  <ItemGroup>
++    <PackageReference Include="ClosedXML" Version="0.105.1" />
++  </ItemGroup>
++</Project>
+diff --git a/tests/Shop.Tests/OrderExportTests.cs b/tests/Shop.Tests/OrderExportTests.cs
+new file mode 100644
+index 0000000..221e336
+--- /dev/null
++++ b/tests/Shop.Tests/OrderExportTests.cs
+@@ -0,0 +1,48 @@
++using ClosedXML.Excel;
++
++namespace Shop.Tests;
++
++public class OrderExportTests : IDisposable
++{
++    private readonly string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.xlsx");
++
++    public void Dispose() => File.Delete(path);
++
++    [Fact]
++    public void EmptyExportContainsOnlyHeaders()
++    {
++        OrderExport.Save([], path);
++
++        using var workbook = new XLWorkbook(path);
++        var sheet = workbook.Worksheet("Orders");
++        Assert.Single(sheet.RowsUsed());
++        Assert.Equal(new[] { "Order ID", "Placed (UTC)", "Status", "Shipped (UTC)", "Quantity", "Total" },
++            sheet.Row(1).CellsUsed().Select(cell => cell.GetString()));
++    }
++
++    [Fact]
++    public void WritesOrdersInInputOrderWithNumericTotalsAndUtcDates()
++    {
++        var placed = new DateTimeOffset(2025, 1, 1, 1, 30, 0, TimeSpan.FromHours(2));
++        var order = new Order(Guid.NewGuid(), placed, [new("Mug", 2, 9.90m), new("Pen", 3, 1.25m)]);
++        var shipped = new Order(Guid.NewGuid(), placed, [new("Book", 1, 12m)]);
++        shipped.Pay();
++        shipped.Ship();
++
++        OrderExport.Save([order, shipped], path);
++
++        using var workbook = new XLWorkbook(path);
++        var sheet = workbook.Worksheet("Orders");
++        Assert.Equal(3, sheet.RowsUsed().Count());
++        Assert.Equal(order.Id.ToString(), sheet.Cell("A2").GetString());
++        Assert.Equal(placed.UtcDateTime, sheet.Cell("B2").GetDateTime(), TimeSpan.FromMilliseconds(1));
++        Assert.Equal("Placed", sheet.Cell("C2").GetString());
++        Assert.True(sheet.Cell("D2").IsEmpty());
++        Assert.Equal(5d, sheet.Cell("E2").GetDouble());
++        Assert.Equal(23.55, sheet.Cell("F2").GetDouble(), 10);
++        Assert.Equal(shipped.Id.ToString(), sheet.Cell("A3").GetString());
++        Assert.Equal("Shipped", sheet.Cell("C3").GetString());
++        Assert.Equal(shipped.ShippedAt!.Value.UtcDateTime, sheet.Cell("D3").GetDateTime(), TimeSpan.FromMilliseconds(1));
++        Assert.Equal(12d, sheet.Cell("F3").GetDouble());
++    }
++}

@@ -1,0 +1,39 @@
+diff --git a/src/Shop/Checkout.cs b/src/Shop/Checkout.cs
+index 42ddacc..711ea0f 100644
+--- a/src/Shop/Checkout.cs
++++ b/src/Shop/Checkout.cs
+@@ -6,7 +6,9 @@ public static class Checkout
+     public static decimal Total(Customer customer, IReadOnlyList<OrderLine> lines, string? couponCode)
+     {
+         var total = lines.Sum(line => line.Total);
+-        if (couponCode == "WINTER10") total -= Math.Round(total * 0.10m, 2);
++        var qualifiesForLoyalty = customer.PastOrders.Count >= 5;
++        if (qualifiesForLoyalty || couponCode == "WINTER10")
++            total -= Math.Round(total * 0.10m, 2);
+         return total;
+     }
+ }
+diff --git a/tests/Shop.Tests/CheckoutTests.cs b/tests/Shop.Tests/CheckoutTests.cs
+index 249fa40..62d34d6 100644
+--- a/tests/Shop.Tests/CheckoutTests.cs
++++ b/tests/Shop.Tests/CheckoutTests.cs
+@@ -4,6 +4,19 @@ public class CheckoutTests
+ {
+     private static readonly Customer NewCustomer = new(Guid.NewGuid(), "Ben", DateTimeOffset.UtcNow, []);
+ 
++    [Theory]
++    [InlineData(4, null, 20)]
++    [InlineData(5, null, 18)]
++    [InlineData(6, null, 18)]
++    [InlineData(5, "WINTER10", 18)]
++    public void LoyaltyDiscountAppliesOnceAfterFiveOrders(int count, string? coupon, int expected)
++    {
++        var orders = Enumerable.Repeat(new PastOrder(NewCustomer.RegisteredAt, 10m), count).ToArray();
++        var customer = NewCustomer with { PastOrders = orders };
++
++        Assert.Equal((decimal)expected, Checkout.Total(customer, [new OrderLine("Mug", 2, 10m)], coupon));
++    }
++
+     [Fact]
+     public void TestNoCoupon() =>
+         Assert.Equal(20m, Checkout.Total(NewCustomer, [new OrderLine("Mug", 2, 10m)], null));

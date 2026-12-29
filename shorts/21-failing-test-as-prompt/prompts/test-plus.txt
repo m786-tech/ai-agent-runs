@@ -1,0 +1,1 @@
+Make this test pass: DailySalesTests.CountsAnOrderPlacedAfterMidnight. Then add tests for other cases that could still be wrong, and fix the same bug wherever else it is.

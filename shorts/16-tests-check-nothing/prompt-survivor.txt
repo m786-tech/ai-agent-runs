@@ -1,0 +1,1 @@
+Stryker.NET reports a surviving mutant in src/Shop/Shipping.cs, line 15: `weightKg > 5` was changed to `weightKg >= 5` and all tests still passed. Add a test that kills it.

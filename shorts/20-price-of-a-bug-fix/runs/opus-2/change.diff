@@ -1,0 +1,47 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..8f82b26 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,18 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
+-        return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
+-            .ToList();
++
++        // Round the running discount, not each share: separately rounded shares need not add up to the discount.
++        var invoice = new List<InvoiceLine>(lines.Count);
++        var runningTotal = 0m;
++        var discounted = 0m;
++        foreach (var line in lines)
++        {
++            runningTotal += line.Total;
++            var runningDiscount = Math.Round(discount * runningTotal / total, 2);
++            invoice.Add(new InvoiceLine(line.Product, line.Total - (runningDiscount - discounted)));
++            discounted = runningDiscount;
++        }
++        return invoice;
+     }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..7a99659 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -17,4 +17,16 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Theory]
++    [InlineData(10, 10)] // shares of 3.333 each round down
++    [InlineData(10, 20)] // shares of 6.667 each round up
++    [InlineData(0.01, 0.02)] // no line may drop below zero
++    public void TestInvoiceAddsUpWhenSharesAreRounded(decimal unitPrice, decimal discount)
++    {
++        var lines = new[] { "Mug", "Pen", "Cap" }.Select(product => new OrderLine(product, 1, unitPrice)).ToList();
++        var invoice = Invoice.Create(lines, discount);
++        Assert.Equal(3 * unitPrice - discount, invoice.Sum(line => line.Amount));
++        Assert.All(invoice, line => Assert.InRange(line.Amount, 0m, unitPrice));
++    }
+ }

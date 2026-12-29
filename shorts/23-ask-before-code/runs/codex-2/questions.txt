@@ -1,0 +1,7 @@
+Who qualifies as loyal, and how much should they save? The shop tracks past orders, spending and registration date.
+- 10% off after 5 past orders
+- 5% off after 3 past orders
+
+How should loyalty interact with the existing WINTER10 coupon?
+- Apply only the better discount
+- Apply both, with the coupon on the reduced total

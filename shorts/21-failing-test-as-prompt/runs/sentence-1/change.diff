@@ -1,0 +1,46 @@
+diff --git a/src/Shop/DailySales.cs b/src/Shop/DailySales.cs
+index 8be520e..abbc12d 100644
+--- a/src/Shop/DailySales.cs
++++ b/src/Shop/DailySales.cs
+@@ -2,7 +2,13 @@ namespace Shop;
+ 
+ public static class DailySales
+ {
++    private static readonly TimeZoneInfo ShopTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Bratislava");
++
++    /// <summary>Total sales for a calendar day in the shop's local time.</summary>
+     public static decimal Total(IEnumerable<Order> orders, DateOnly day) =>
+-        orders.Where(order => DateOnly.FromDateTime(order.PlacedAt.UtcDateTime) == day)
++        orders.Where(order => LocalDate(order.PlacedAt) == day)
+               .Sum(order => order.Lines.Sum(line => line.Total));
++
++    private static DateOnly LocalDate(DateTimeOffset instant) =>
++        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, ShopTimeZone).DateTime);
+ }
+diff --git a/tests/Shop.Tests/DailySalesTests.cs b/tests/Shop.Tests/DailySalesTests.cs
+index e1ae401..2914769 100644
+--- a/tests/Shop.Tests/DailySalesTests.cs
++++ b/tests/Shop.Tests/DailySalesTests.cs
+@@ -9,6 +9,22 @@ public class DailySalesTests
+         Assert.Equal(10m, DailySales.Total([order], new DateOnly(2026, 1, 15)));
+     }
+ 
++    [Theory]
++    [InlineData("2026-01-14T22:59:00Z", 14)] // 23:59 in winter (UTC+1)
++    [InlineData("2026-01-14T23:05:00Z", 15)] // 00:05 in winter (UTC+1)
++    [InlineData("2026-07-14T21:59:00Z", 14)] // 23:59 in summer (UTC+2)
++    [InlineData("2026-07-14T22:05:00Z", 15)] // 00:05 in summer (UTC+2)
++    public void CountsAnOrderOnItsLocalDay(string placedAt, int expectedDay)
++    {
++        var instant = DateTimeOffset.Parse(placedAt, System.Globalization.CultureInfo.InvariantCulture);
++        var order = OrderAt(instant);
++        var day = new DateOnly(instant.Year, instant.Month, expectedDay);
++
++        Assert.Equal(10m, DailySales.Total([order], day));
++        Assert.Equal(0m, DailySales.Total([order], day.AddDays(-1)));
++        Assert.Equal(0m, DailySales.Total([order], day.AddDays(1)));
++    }
++
+     private static Order OrderAt(DateTimeOffset placedAt) =>
+         new(Guid.NewGuid(), placedAt, [new OrderLine("Mug", 1, 10m)]);
+ }

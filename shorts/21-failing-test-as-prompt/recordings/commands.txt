@@ -1,0 +1,15 @@
+fold -s -w 54 prompts/test.txt
+dotnet run check.cs table | grep -e run -e t-[0-9]
+clear
+cd project/src/Shop
+grep -o 'PlacedAt.UtcDateTime[.A-Za-z]*' *.cs
+clear
+cd ../../..
+fold -s -w 54 prompts/sentence.txt
+grep -o '// [0-9].*' runs/sentence-1/change.diff
+grep -ho 'Same.*numbers' runs/sentence-1/*.md
+clear
+dotnet run check.cs wrong-fix
+clear
+fold -s -w 54 prompts/test-plus.txt
+dotnet run check.cs hidden

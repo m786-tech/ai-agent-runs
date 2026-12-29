@@ -1,0 +1,43 @@
+diff --git a/src/Shop/DailySales.cs b/src/Shop/DailySales.cs
+index 8be520e..e3b9bbe 100644
+--- a/src/Shop/DailySales.cs
++++ b/src/Shop/DailySales.cs
+@@ -2,7 +2,12 @@ namespace Shop;
+ 
+ public static class DailySales
+ {
++    private static readonly TimeZoneInfo ShopTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Bratislava");
++
+     public static decimal Total(IEnumerable<Order> orders, DateOnly day) =>
+-        orders.Where(order => DateOnly.FromDateTime(order.PlacedAt.UtcDateTime) == day)
++        orders.Where(order => LocalDay(order.PlacedAt) == day)
+               .Sum(order => order.Lines.Sum(line => line.Total));
++
++    private static DateOnly LocalDay(DateTimeOffset time) =>
++        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time, ShopTimeZone).DateTime);
+ }
+diff --git a/tests/Shop.Tests/DailySalesTests.cs b/tests/Shop.Tests/DailySalesTests.cs
+index e1ae401..5b13433 100644
+--- a/tests/Shop.Tests/DailySalesTests.cs
++++ b/tests/Shop.Tests/DailySalesTests.cs
+@@ -9,6 +9,20 @@ public class DailySalesTests
+         Assert.Equal(10m, DailySales.Total([order], new DateOnly(2026, 1, 15)));
+     }
+ 
++    [Theory]
++    [InlineData(1, 14, 22, 59, 14)] // 23:59 in Bratislava, winter (UTC+1)
++    [InlineData(1, 14, 23, 5, 15)]  // 00:05 in Bratislava, winter (UTC+1)
++    [InlineData(7, 14, 21, 59, 14)] // 23:59 in Bratislava, summer (UTC+2)
++    [InlineData(7, 14, 22, 5, 15)]  // 00:05 in Bratislava, summer (UTC+2)
++    public void CountsAnOrderOnItsBratislavaDay(int month, int utcDay, int utcHour, int minute, int expectedDay)
++    {
++        var order = OrderAt(new DateTimeOffset(2026, month, utcDay, utcHour, minute, 0, TimeSpan.Zero));
++        var expected = new DateOnly(2026, month, expectedDay);
++
++        Assert.Equal(10m, DailySales.Total([order], expected));
++        Assert.Equal(0m, DailySales.Total([order], expected.AddDays(-1)));
++    }
++
+     private static Order OrderAt(DateTimeOffset placedAt) =>
+         new(Guid.NewGuid(), placedAt, [new OrderLine("Mug", 1, 10m)]);
+ }

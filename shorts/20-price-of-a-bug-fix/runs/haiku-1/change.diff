@@ -1,0 +1,44 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..eca8f00 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,19 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
+-        return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
+-            .ToList();
++
++        // Round the running share of the discount, not each line's share on its own. Otherwise the
++        // rounding errors accumulate and the invoice lines drift a cent away from total - discount.
++        var result = new List<InvoiceLine>(lines.Count);
++        var cumulativeTotal = 0m;
++        var previousShare = 0m;
++        foreach (var line in lines)
++        {
++            cumulativeTotal += line.Total;
++            var share = Math.Round(discount * cumulativeTotal / total, 2);
++            result.Add(new InvoiceLine(line.Product, line.Total - (share - previousShare)));
++            previousShare = share;
++        }
++        return result;
+     }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..c302b8a 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -17,4 +17,12 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Fact]
++    public void TestInvoiceLinesSumToTotalMinusDiscountWhenSharesDoNotDivideEvenly()
++    {
++        var lines = new[] { new OrderLine("A", 1, 10m), new OrderLine("B", 1, 10m), new OrderLine("C", 1, 10m) };
++        var invoice = Invoice.Create(lines, 1m);
++        Assert.Equal(29m, invoice.Sum(line => line.Amount));
++    }
+ }

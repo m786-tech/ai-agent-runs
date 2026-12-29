@@ -1,0 +1,1 @@
+Run "dotnet run set-rate.cs", then tell me which files changed.

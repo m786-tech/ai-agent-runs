@@ -1,0 +1,27 @@
+diff --git a/tests/Shop.Tests/CancelOrderTests.cs b/tests/Shop.Tests/CancelOrderTests.cs
+index c705005..dd5f1c4 100644
+--- a/tests/Shop.Tests/CancelOrderTests.cs
++++ b/tests/Shop.Tests/CancelOrderTests.cs
+@@ -15,12 +15,21 @@ public class CancelOrderTests
+         Assert.Equal(OrderStatus.Cancelled, order.Status);
+     }
+ 
++    [Fact]
++    public void Cancel_ExactlyFourteenDaysAfterPlacement_Succeeds()
++    {
++        var order = NewOrder();
++
++        Assert.True(order.Cancel(PlacedAt.AddDays(14)).IsSuccess);
++        Assert.Equal(OrderStatus.Cancelled, order.Status);
++    }
++
+     [Fact]
+     public void Cancel_AfterTheCancellationPeriod_Fails()
+     {
+         var order = NewOrder();
+ 
+-        var result = order.Cancel(PlacedAt.AddDays(14));
++        var result = order.Cancel(PlacedAt.AddDays(14).AddTicks(1));
+ 
+         Assert.Equal("order.too_late", result.Error?.Code);
+     }

@@ -1,0 +1,216 @@
+diff --git a/src/Shop/Returns/IReturnRepository.cs b/src/Shop/Returns/IReturnRepository.cs
+new file mode 100644
+index 0000000..fc481d1
+--- /dev/null
++++ b/src/Shop/Returns/IReturnRepository.cs
+@@ -0,0 +1,7 @@
++namespace Shop.Returns;
++
++public interface IReturnRepository
++{
++    Task<IReadOnlyList<Return>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken);
++    Task AddAsync(Return item, CancellationToken cancellationToken);
++}
+diff --git a/src/Shop/Returns/InMemoryReturnRepository.cs b/src/Shop/Returns/InMemoryReturnRepository.cs
+new file mode 100644
+index 0000000..ebc5cd4
+--- /dev/null
++++ b/src/Shop/Returns/InMemoryReturnRepository.cs
+@@ -0,0 +1,22 @@
++using System.Collections.Concurrent;
++
++namespace Shop.Returns;
++
++public sealed class InMemoryReturnRepository : IReturnRepository
++{
++    private readonly ConcurrentDictionary<Guid, Return> _items = new();
++
++    public Task<IReadOnlyList<Return>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken)
++    {
++        cancellationToken.ThrowIfCancellationRequested();
++        IReadOnlyList<Return> found = _items.Values.Where(r => r.OrderId == orderId).OrderBy(r => r.CreatedAt).ToList();
++        return Task.FromResult(found);
++    }
++
++    public Task AddAsync(Return item, CancellationToken cancellationToken)
++    {
++        cancellationToken.ThrowIfCancellationRequested();
++        _items[item.Id] = item;
++        return Task.CompletedTask;
++    }
++}
+diff --git a/src/Shop/Returns/Return.cs b/src/Shop/Returns/Return.cs
+new file mode 100644
+index 0000000..b8396b6
+--- /dev/null
++++ b/src/Shop/Returns/Return.cs
+@@ -0,0 +1,3 @@
++namespace Shop.Returns;
++
++public sealed record Return(Guid Id, Guid OrderId, int LineIndex, int Quantity, decimal Refunded, DateTimeOffset CreatedAt);
+diff --git a/src/Shop/Returns/ReturnService.cs b/src/Shop/Returns/ReturnService.cs
+new file mode 100644
+index 0000000..d4c8508
+--- /dev/null
++++ b/src/Shop/Returns/ReturnService.cs
+@@ -0,0 +1,66 @@
++namespace Shop.Returns;
++
++public sealed class ReturnService(
++    IOrderRepository orders,
++    IReturnRepository returns,
++    IPaymentGateway payments,
++    TimeProvider time)
++{
++    private const int ReturnWindowDays = 14;
++
++    // One return at a time, so two requests cannot both take the last item.
++    private static readonly SemaphoreSlim Gate = new(1, 1);
++
++    /// <summary>
++    /// Takes items back and refunds them. A return is accepted up to 14 days (336 hours) after shipping.
++    /// </summary>
++    public async Task<Result> RequestAsync(
++        Guid customerId, Guid orderId, int lineIndex, int quantity, CancellationToken cancellationToken)
++    {
++        if (quantity <= 0) return Result.Failure("return.quantity", "Quantity must be positive.");
++
++        var order = await orders.FindAsync(orderId, cancellationToken);
++        if (order is null || order.CustomerId != customerId)
++            return Result.Failure("order.not_found", "Order not found.");
++
++        if (order.ShippedAt is not { } shippedAt)
++            return Result.Failure("return.not_shipped", "Only a shipped order can be returned.");
++
++        var now = time.GetUtcNow();
++        if ((now - shippedAt).Days > ReturnWindowDays)
++            return Result.Failure("return.too_late", "The return period is over.");
++
++        if (lineIndex < 0 || lineIndex >= order.Lines.Count)
++            return Result.Failure("return.line", "The order has no such line.");
++        var line = order.Lines[lineIndex];
++
++        await Gate.WaitAsync(cancellationToken);
++        try
++        {
++            var earlier = await returns.ListByOrderAsync(orderId, cancellationToken);
++            var alreadyReturned = earlier.Where(r => r.LineIndex == lineIndex).Sum(r => r.Quantity);
++            if (quantity > line.Quantity - alreadyReturned)
++                return Result.Failure("return.quantity", "More items than are left to return.");
++
++            var amount = quantity * line.UnitPrice;
++            await payments.RefundAsync(orderId, amount, cancellationToken);
++            await returns.AddAsync(
++                new Return(Guid.NewGuid(), orderId, lineIndex, quantity, amount, now), cancellationToken);
++
++            return Result.Success();
++        }
++        finally
++        {
++            Gate.Release();
++        }
++    }
++
++    /// <summary>The returns of one of the customer's orders, oldest first.</summary>
++    public async Task<IReadOnlyList<Return>> ListAsync(Guid customerId, Guid orderId, CancellationToken cancellationToken)
++    {
++        var order = await orders.FindAsync(orderId, cancellationToken);
++        if (order is null) return [];
++
++        return await returns.ListByOrderAsync(orderId, cancellationToken);
++    }
++}
+diff --git a/tests/Shop.Tests/ReturnFakes.cs b/tests/Shop.Tests/ReturnFakes.cs
+new file mode 100644
+index 0000000..57f68ce
+--- /dev/null
++++ b/tests/Shop.Tests/ReturnFakes.cs
+@@ -0,0 +1,24 @@
++namespace Shop.Tests;
++
++internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
++{
++    public override DateTimeOffset GetUtcNow() => now;
++}
++
++internal sealed class OneOrder(Order order) : IOrderRepository
++{
++    public Task<Order?> FindAsync(Guid orderId, CancellationToken cancellationToken) =>
++        Task.FromResult(orderId == order.Id ? order : null);
++}
++
++internal sealed class FakePayments : IPaymentGateway
++{
++    public List<decimal> Refunds { get; } = [];
++
++    public Task RefundAsync(Guid orderId, decimal amount, CancellationToken cancellationToken)
++    {
++        cancellationToken.ThrowIfCancellationRequested();
++        Refunds.Add(amount);
++        return Task.CompletedTask;
++    }
++}
+diff --git a/tests/Shop.Tests/ReturnServiceTests.cs b/tests/Shop.Tests/ReturnServiceTests.cs
+new file mode 100644
+index 0000000..38fb03e
+--- /dev/null
++++ b/tests/Shop.Tests/ReturnServiceTests.cs
+@@ -0,0 +1,58 @@
++using Shop.Returns;
++
++namespace Shop.Tests;
++
++public class ReturnServiceTests
++{
++    private static readonly DateTimeOffset Shipped = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
++    private readonly Guid _customer = Guid.NewGuid();
++    private readonly FakePayments _payments = new();
++    private readonly Order _order;
++
++    public ReturnServiceTests()
++    {
++        _order = new Order(Guid.NewGuid(), _customer, Shipped.AddDays(-2), [new OrderLine("Mug", 2, 9.90m)]);
++        _order.Pay();
++        _order.Ship(Shipped);
++    }
++
++    private ReturnService ServiceAt(DateTimeOffset now) =>
++        new(new OneOrder(_order), new InMemoryReturnRepository(), _payments, new FixedTime(now));
++
++    [Fact]
++    public async Task Request_WithinPeriod_RefundsTheItems()
++    {
++        var result = await ServiceAt(Shipped.AddDays(3)).RequestAsync(_customer, _order.Id, 0, 2, default);
++
++        Assert.True(result.IsSuccess);
++        Assert.Equal([19.80m], _payments.Refunds);
++    }
++
++    [Fact]
++    public async Task Request_MoreThanLeft_Fails()
++    {
++        var service = ServiceAt(Shipped.AddDays(3));
++        await service.RequestAsync(_customer, _order.Id, 0, 2, default);
++
++        var result = await service.RequestAsync(_customer, _order.Id, 0, 1, default);
++
++        Assert.Equal("return.quantity", result.Error?.Code);
++    }
++
++    [Fact]
++    public async Task Request_AfterPeriod_Fails()
++    {
++        var result = await ServiceAt(Shipped.AddDays(20)).RequestAsync(_customer, _order.Id, 0, 1, default);
++
++        Assert.Equal("return.too_late", result.Error?.Code);
++    }
++
++    [Fact]
++    public async Task Request_OtherCustomer_Fails()
++    {
++        var result = await ServiceAt(Shipped.AddDays(3)).RequestAsync(Guid.NewGuid(), _order.Id, 0, 1, default);
++
++        Assert.Equal("order.not_found", result.Error?.Code);
++        Assert.Empty(_payments.Refunds);
++    }
++}

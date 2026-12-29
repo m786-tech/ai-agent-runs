@@ -1,0 +1,13 @@
+diff --git a/src/Shop/Order.cs b/src/Shop/Order.cs
+index 6b4f8cc..be6301b 100644
+--- a/src/Shop/Order.cs
++++ b/src/Shop/Order.cs
+@@ -39,7 +39,7 @@ public class Order
+     {
+         if (Status == OrderStatus.Shipped) return Result.Failure("order.shipped", "A shipped order cannot be cancelled.");
+         if (Status == OrderStatus.Cancelled) return Result.Failure("order.cancelled", "The order is already cancelled.");
+-        if (now - PlacedAt > CancellationPeriod) return Result.Failure("order.too_late", "The order can no longer be cancelled.");
++        if (now - PlacedAt >= CancellationPeriod) return Result.Failure("order.too_late", "The order can no longer be cancelled.");
+ 
+         Status = OrderStatus.Cancelled;
+         CancelledAt = now;

@@ -1,0 +1,33 @@
+{
+  "run": "sonnet-1",
+  "date": "2026-12-29",
+  "claude_code_version": "2.1.358",
+  "model": "claude-sonnet-5-6",
+  "num_turns": 10,
+  "result": "success",
+  "total_cost_usd": 0.1280038,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 16574,
+    "cache_read_input_tokens": 223558,
+    "output_tokens": 3932,
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16574,
+      "ephemeral_5m_input_tokens": 0
+    }
+  },
+  "modelUsage": {
+    "claude-sonnet-5-6": {
+      "inputTokens": 16,
+      "outputTokens": 3932,
+      "cacheReadInputTokens": 223558,
+      "cacheCreationInputTokens": 16574,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16574,
+      "thinkingTokens": 814,
+      "costUSD": 0.1280038,
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": 1
+}

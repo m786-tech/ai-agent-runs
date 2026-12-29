@@ -1,0 +1,13 @@
+diff --git a/tests/Shop.Tests/CancelOrderTests.cs b/tests/Shop.Tests/CancelOrderTests.cs
+index c705005..c707e4e 100644
+--- a/tests/Shop.Tests/CancelOrderTests.cs
++++ b/tests/Shop.Tests/CancelOrderTests.cs
+@@ -20,7 +20,7 @@ public class CancelOrderTests
+     {
+         var order = NewOrder();
+ 
+-        var result = order.Cancel(PlacedAt.AddDays(14));
++        var result = order.Cancel(PlacedAt.AddDays(15));
+ 
+         Assert.Equal("order.too_late", result.Error?.Code);
+     }

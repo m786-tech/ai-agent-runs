@@ -1,0 +1,162 @@
+diff --git a/src/Shop/OrderExcelExport.cs b/src/Shop/OrderExcelExport.cs
+new file mode 100644
+index 0000000..1b229e2
+--- /dev/null
++++ b/src/Shop/OrderExcelExport.cs
+@@ -0,0 +1,47 @@
++using ClosedXML.Excel;
++
++namespace Shop;
++
++public static class OrderExcelExport
++{
++    private static readonly string[] Headers =
++        ["Order ID", "Placed at (UTC)", "Status", "Shipped at (UTC)", "Product", "Quantity", "Unit price", "Line total"];
++
++    /// <summary>Writes one row per order line to an .xlsx file, replacing the file if it exists.</summary>
++    public static void Save(IReadOnlyList<Order> orders, string path)
++    {
++        using var workbook = new XLWorkbook();
++        var sheet = workbook.AddWorksheet("Orders");
++
++        for (var i = 0; i < Headers.Length; i++) sheet.Cell(1, i + 1).Value = Headers[i];
++        sheet.Row(1).Style.Font.Bold = true;
++        sheet.SheetView.FreezeRows(1);
++
++        // Excel dates carry no offset, so all times are written in UTC.
++        sheet.Column(2).Style.DateFormat.Format = "yyyy-mm-dd hh:mm";
++        sheet.Column(4).Style.DateFormat.Format = "yyyy-mm-dd hh:mm";
++        sheet.Column(7).Style.NumberFormat.Format = "#,##0.00";
++        sheet.Column(8).Style.NumberFormat.Format = "#,##0.00";
++
++        var row = 2;
++        foreach (var order in orders)
++        {
++            foreach (var line in order.Lines)
++            {
++                sheet.Cell(row, 1).Value = order.Id.ToString();
++                sheet.Cell(row, 2).Value = order.PlacedAt.UtcDateTime;
++                sheet.Cell(row, 3).Value = order.Status.ToString();
++                if (order.ShippedAt is { } shippedAt) sheet.Cell(row, 4).Value = shippedAt.UtcDateTime;
++                sheet.Cell(row, 5).Value = line.Product;
++                sheet.Cell(row, 6).Value = line.Quantity;
++                sheet.Cell(row, 7).Value = line.UnitPrice;
++                sheet.Cell(row, 8).Value = line.Total;
++                row++;
++            }
++        }
++
++        sheet.Range(1, 1, row - 1, Headers.Length).SetAutoFilter();
++        sheet.Columns(1, Headers.Length).AdjustToContents();
++        workbook.SaveAs(path);
++    }
++}
+diff --git a/src/Shop/Shop.csproj b/src/Shop/Shop.csproj
+index 6b512ec..4e10a53 100644
+--- a/src/Shop/Shop.csproj
++++ b/src/Shop/Shop.csproj
+@@ -1 +1,5 @@
+-<Project Sdk="Microsoft.NET.Sdk" />
++<Project Sdk="Microsoft.NET.Sdk">
++  <ItemGroup>
++    <PackageReference Include="ClosedXML" Version="0.105.1" />
++  </ItemGroup>
++</Project>
+diff --git a/tests/Shop.Tests/OrderExcelExportTests.cs b/tests/Shop.Tests/OrderExcelExportTests.cs
+new file mode 100644
+index 0000000..62937e3
+--- /dev/null
++++ b/tests/Shop.Tests/OrderExcelExportTests.cs
+@@ -0,0 +1,92 @@
++using ClosedXML.Excel;
++
++namespace Shop.Tests;
++
++public sealed class OrderExcelExportTests : IDisposable
++{
++    private static readonly DateTimeOffset PlacedAt = new(2026, 3, 1, 0, 30, 0, TimeSpan.FromHours(1));
++
++    private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.xlsx");
++
++    public void Dispose() => File.Delete(_path);
++
++    [Fact]
++    public void TestWritesOneRowPerOrderLine()
++    {
++        var first = new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 2, 9.90m), new OrderLine("Pen", 3, 1.25m)]);
++        var second = new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Čaj", 1, 4m)]);
++
++        using var workbook = Export(first, second);
++        var sheet = workbook.Worksheet("Orders");
++
++        Assert.Equal(
++            ["Order ID", "Placed at (UTC)", "Status", "Shipped at (UTC)", "Product", "Quantity", "Unit price", "Line total"],
++            sheet.Row(1).CellsUsed().Select(cell => cell.GetText()));
++        Assert.Equal(4, sheet.LastRowUsed()!.RowNumber());
++        Assert.Equal(
++            [first.Id.ToString(), first.Id.ToString(), second.Id.ToString()],
++            sheet.Range("A2:A4").Cells().Select(cell => cell.GetText()));
++        Assert.Equal(["Mug", "Pen", "Čaj"], sheet.Range("E2:E4").Cells().Select(cell => cell.GetText()));
++    }
++
++    [Fact]
++    public void TestWritesAmountsAsNumbers()
++    {
++        using var workbook = Export(new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 2, 9.90m)]));
++        var sheet = workbook.Worksheet("Orders");
++
++        // GetNumber throws when the cell holds text.
++        Assert.Equal(2, sheet.Cell("F2").Value.GetNumber());
++        Assert.Equal(9.90, sheet.Cell("G2").Value.GetNumber(), 6);
++        Assert.Equal(19.80, sheet.Cell("H2").Value.GetNumber(), 6);
++    }
++
++    [Fact]
++    public void TestWritesDatesInUtc()
++    {
++        using var workbook = Export(new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 1, 9.90m)]));
++
++        Assert.Equal(new DateTime(2026, 2, 28, 23, 30, 0), workbook.Worksheet("Orders").Cell("B2").GetDateTime());
++    }
++
++    [Fact]
++    public void TestWritesStatusAndShippingDate()
++    {
++        var placed = new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 1, 9.90m)]);
++        var shipped = new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("Mug", 1, 9.90m)]);
++        shipped.Pay();
++        shipped.Ship();
++
++        using var workbook = Export(placed, shipped);
++        var sheet = workbook.Worksheet("Orders");
++
++        Assert.Equal("Placed", sheet.Cell("C2").GetText());
++        Assert.True(sheet.Cell("D2").IsEmpty());
++        Assert.Equal("Shipped", sheet.Cell("C3").GetText());
++        Assert.Equal(shipped.ShippedAt!.Value.UtcDateTime, sheet.Cell("D3").GetDateTime(), TimeSpan.FromSeconds(1));
++    }
++
++    [Fact]
++    public void TestWritesFormulaLikeProductAsText()
++    {
++        using var workbook = Export(new Order(Guid.NewGuid(), PlacedAt, [new OrderLine("=1+1", 1, 9.90m)]));
++        var cell = workbook.Worksheet("Orders").Cell("E2");
++
++        Assert.False(cell.HasFormula);
++        Assert.Equal("=1+1", cell.GetText());
++    }
++
++    [Fact]
++    public void TestWritesOnlyHeadersWithoutOrders()
++    {
++        using var workbook = Export();
++
++        Assert.Equal(1, workbook.Worksheet("Orders").LastRowUsed()!.RowNumber());
++    }
++
++    private XLWorkbook Export(params Order[] orders)
++    {
++        OrderExcelExport.Save(orders, _path);
++        return new XLWorkbook(_path);
++    }
++}

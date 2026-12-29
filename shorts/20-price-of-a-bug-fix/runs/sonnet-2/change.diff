@@ -1,0 +1,50 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..a67725b 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,17 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
+-        return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
+-            .ToList();
++        // Round the running total of the discount, not each share, so that the shares add up to the discount.
++        var runningTotal = 0m;
++        var allocated = 0m;
++        var invoice = new List<InvoiceLine>(lines.Count);
++        foreach (var line in lines)
++        {
++            runningTotal += line.Total;
++            var allocatedSoFar = Math.Round(discount * runningTotal / total, 2, MidpointRounding.AwayFromZero);
++            invoice.Add(new InvoiceLine(line.Product, line.Total - (allocatedSoFar - allocated)));
++            allocated = allocatedSoFar;
++        }
++        return invoice;
+     }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..94b2977 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -17,4 +17,20 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Theory]
++    [InlineData(1.00, new[] { 10.00, 10.00, 10.00 })] // rounding each share alone loses a cent
++    [InlineData(2.00, new[] { 10.00, 10.00, 10.00 })] // ... or adds one
++    [InlineData(0.01, new[] { 5.00, 5.00 })]
++    [InlineData(0.02, new[] { 0.01, 0.01, 0.01 })]
++    [InlineData(30.00, new[] { 10.00, 10.00, 10.00 })]
++    public void InvoiceLinesAddUpToTotalMinusDiscount(double discount, double[] prices)
++    {
++        var lines = prices.Select(price => new OrderLine("Item", 1, (decimal)price)).ToList();
++
++        var invoice = Invoice.Create(lines, (decimal)discount);
++
++        Assert.Equal(lines.Sum(line => line.Total) - (decimal)discount, invoice.Sum(line => line.Amount));
++        Assert.All(invoice.Zip(lines), pair => Assert.InRange(pair.First.Amount, 0m, pair.Second.Total));
++    }
+ }

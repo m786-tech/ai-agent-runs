@@ -1,0 +1,12 @@
+diff --git a/src/Shop/Generated/VatRates.g.cs b/src/Shop/Generated/VatRates.g.cs
+index 283588a..1b17ab9 100644
+--- a/src/Shop/Generated/VatRates.g.cs
++++ b/src/Shop/Generated/VatRates.g.cs
+@@ -6,6 +6,6 @@ public static class VatRates
+     {
+         ["AT"] = 0.20m,
+         ["CZ"] = 0.21m,
+-        ["SK"] = 0.20m,
++        ["SK"] = 0.23m,
+     };
+ }

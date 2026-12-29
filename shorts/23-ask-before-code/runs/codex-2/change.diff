@@ -1,0 +1,39 @@
+diff --git a/src/Shop/Checkout.cs b/src/Shop/Checkout.cs
+index 42ddacc..735c047 100644
+--- a/src/Shop/Checkout.cs
++++ b/src/Shop/Checkout.cs
+@@ -6,7 +6,9 @@ public static class Checkout
+     public static decimal Total(Customer customer, IReadOnlyList<OrderLine> lines, string? couponCode)
+     {
+         var total = lines.Sum(line => line.Total);
+-        if (couponCode == "WINTER10") total -= Math.Round(total * 0.10m, 2);
++        var loyaltyRate = customer.PastOrders.Count >= 5 ? 0.10m : 0m;
++        var couponRate = couponCode == "WINTER10" ? 0.10m : 0m;
++        total -= Math.Round(total * Math.Max(loyaltyRate, couponRate), 2);
+         return total;
+     }
+ }
+diff --git a/tests/Shop.Tests/CheckoutTests.cs b/tests/Shop.Tests/CheckoutTests.cs
+index 249fa40..c435039 100644
+--- a/tests/Shop.Tests/CheckoutTests.cs
++++ b/tests/Shop.Tests/CheckoutTests.cs
+@@ -11,4 +11,19 @@ public class CheckoutTests
+     [Fact]
+     public void TestCoupon() =>
+         Assert.Equal(18m, Checkout.Total(NewCustomer, [new OrderLine("Mug", 2, 10m)], "WINTER10"));
++
++    [Theory]
++    [InlineData(4, null, 20)]
++    [InlineData(5, null, 18)]
++    [InlineData(6, null, 18)]
++    [InlineData(5, "WINTER10", 18)]
++    public void LoyaltyStartsAfterFiveOrdersAndDoesNotStack(int count, string? coupon, int expected)
++    {
++        var customer = NewCustomer with
++        {
++            PastOrders = Enumerable.Repeat(new PastOrder(DateTimeOffset.UtcNow, 10m), count).ToArray()
++        };
++
++        Assert.Equal((decimal)expected, Checkout.Total(customer, [new OrderLine("Mug", 2, 10m)], coupon));
++    }
+ }

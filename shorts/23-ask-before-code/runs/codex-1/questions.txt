@@ -1,0 +1,7 @@
+Who qualifies as loyal, and how much should they save?
+- 10% after 5 previous orders
+- 5% after 3 previous orders
+
+How should loyalty interact with the existing WINTER10 coupon?
+- Use only the larger discount
+- Apply both in sequence

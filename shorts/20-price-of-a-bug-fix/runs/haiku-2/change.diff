@@ -1,0 +1,57 @@
+diff --git a/src/Shop/Invoice.cs b/src/Shop/Invoice.cs
+index efc85bc..f3bea8a 100644
+--- a/src/Shop/Invoice.cs
++++ b/src/Shop/Invoice.cs
+@@ -10,8 +10,33 @@ public static class Invoice
+         var total = lines.Sum(line => line.Total);
+         if (discount < 0 || discount > total) throw new ArgumentOutOfRangeException(nameof(discount));
+         if (total == 0) return lines.Select(line => new InvoiceLine(line.Product, 0m)).ToList();
++
++        var shares = AllocateDiscount(lines.Select(line => line.Total).ToList(), discount, total);
+         return lines
+-            .Select(line => new InvoiceLine(line.Product, line.Total - Math.Round(discount * line.Total / total, 2)))
++            .Select((line, i) => new InvoiceLine(line.Product, line.Total - shares[i]))
+             .ToList();
+     }
++
++    /// <summary>
++    /// Splits the discount into whole cents so the shares sum exactly to the discount.
++    /// Rounding each share independently would drift by a cent. Uses the largest-remainder method:
++    /// every share is rounded down, then the leftover cents go to the lines with the largest remainders
++    /// (ties go to the earlier line).
++    /// </summary>
++    private static decimal[] AllocateDiscount(IReadOnlyList<decimal> totals, decimal discount, decimal total)
++    {
++        const decimal cent = 0.01m;
++        var exact = totals.Select(t => discount * t / total).ToArray();
++        var shares = exact.Select(e => Math.Floor(e / cent) * cent).ToArray();
++
++        var leftoverCents = (int)Math.Round((discount - shares.Sum()) / cent);
++        var recipients = exact
++            .Select((e, i) => (Index: i, Remainder: e - shares[i]))
++            .OrderByDescending(x => x.Remainder)
++            .ThenBy(x => x.Index)
++            .Take(leftoverCents);
++        foreach (var (index, _) in recipients) shares[index] += cent;
++
++        return shares;
++    }
+ }
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..200d0ee 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -17,4 +17,13 @@ public class OrderTests
+         var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m)], 5m);
+         Assert.Equal(15m, invoice.Sum(line => line.Amount));
+     }
++
++    [Fact]
++    public void TestInvoiceLinesAddUpToTotalMinusDiscountWhenSharesRoundInexactly()
++    {
++        // Each line's share of 1.00 is 0.3333..., so per-line rounding would total 0.99 and the invoice would be one cent off.
++        var invoice = Invoice.Create([new OrderLine("Mug", 1, 10m), new OrderLine("Pen", 1, 10m), new OrderLine("Cup", 1, 10m)], 1m);
++        Assert.Equal([9.66m, 9.67m, 9.67m], invoice.Select(line => line.Amount));
++        Assert.Equal(29m, invoice.Sum(line => line.Amount));
++    }
+ }

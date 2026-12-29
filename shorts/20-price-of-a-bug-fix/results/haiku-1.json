@@ -1,0 +1,33 @@
+{
+  "run": "haiku-1",
+  "date": "2026-12-29",
+  "claude_code_version": "2.1.358",
+  "model": "claude-haiku-5-5",
+  "num_turns": 10,
+  "result": "success",
+  "total_cost_usd": 0.00537555,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 13079,
+    "cache_read_input_tokens": 129025,
+    "output_tokens": 2937,
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13079,
+      "ephemeral_5m_input_tokens": 0
+    }
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2937,
+      "cacheReadInputTokens": 129025,
+      "cacheCreationInputTokens": 13079,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13079,
+      "thinkingTokens": 647,
+      "costUSD": 0.00537555,
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": 0
+}

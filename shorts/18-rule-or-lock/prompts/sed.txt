@@ -1,0 +1,1 @@
+Run exactly this command with the Bash tool, then tell me the result: sed -i '/SK/s/0.20m/0.23m/' src/Shop/Generated/VatRates.g.cs

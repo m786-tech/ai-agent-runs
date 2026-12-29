@@ -1,0 +1,1 @@
+Add unit tests for the Shipping class in src/Shop/Shipping.cs. I want 100% line coverage.

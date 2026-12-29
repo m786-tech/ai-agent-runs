@@ -1,0 +1,13 @@
+Who qualifies as loyal?
+- At least 5 previous orders
+- At least 3 previous orders
+- Registered for at least a year
+
+How much should they save?
+- 10%
+- 5%
+- 15%
+
+How should loyalty interact with WINTER10?
+- Apply only the larger discount
+- Apply both in sequence
