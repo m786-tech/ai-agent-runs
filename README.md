@@ -42,6 +42,10 @@ dotnet build mcp-server
 claude mcp add shop -- dotnet run --no-build --project mcp-server
 ```
 
+## More runs
+
+Each folder in [shorts](shorts) belongs to one later video and has its own README with the prompt, the runs, the results and the limits.
+
 ## What this does not show
 
 - One small task and three runs per agent are no general comparison of the agents.

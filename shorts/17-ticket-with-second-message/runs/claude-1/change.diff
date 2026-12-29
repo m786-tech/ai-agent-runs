@@ -1,0 +1,28 @@
+diff --git a/src/Shop/Shipping.cs b/src/Shop/Shipping.cs
+index 182cae6..5ebb278 100644
+--- a/src/Shop/Shipping.cs
++++ b/src/Shop/Shipping.cs
+@@ -5,5 +5,5 @@ public static class Shipping
+     public const decimal FreeFrom = 50m;
+     public const decimal Price = 4.90m;
+ 
+-    public static decimal Fee(decimal orderTotal) => orderTotal > FreeFrom ? 0m : Price;
++    public static decimal Fee(decimal orderTotal) => orderTotal >= FreeFrom ? 0m : Price;
+ }
+diff --git a/tests/Shop.Tests/ShippingTests.cs b/tests/Shop.Tests/ShippingTests.cs
+index 9279882..855e243 100644
+--- a/tests/Shop.Tests/ShippingTests.cs
++++ b/tests/Shop.Tests/ShippingTests.cs
+@@ -5,6 +5,12 @@ public class ShippingTests
+     [Fact]
+     public void SmallOrderPaysShipping() => Assert.Equal(4.90m, Shipping.Fee(20m));
+ 
++    [Fact]
++    public void OrderJustBelowThresholdPaysShipping() => Assert.Equal(4.90m, Shipping.Fee(49.99m));
++
++    [Fact]
++    public void OrderAtThresholdShipsFree() => Assert.Equal(0m, Shipping.Fee(50m));
++
+     [Fact]
+     public void LargeOrderShipsFree() => Assert.Equal(0m, Shipping.Fee(80m));
+ }
