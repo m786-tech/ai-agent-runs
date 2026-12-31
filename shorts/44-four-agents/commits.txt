@@ -1,0 +1,23 @@
+# CLEANED commit list, private repository
+# 31 Dec 2026: commit time, agent, fix
+20:20  agent 1  name a refused download
+20:20  agent 3  import holds back typed values
+20:20  agent 3  the lead chat reads the task
+20:22  agent 4  name a folder git cannot open
+20:23  agent 3  the agent link uses 127.0.0.1
+20:24  agent 4  plugin reads stop blocking
+20:27  agent 3  a dialog keeps typed text
+20:28  agent 2  no empty pull request
+20:28  agent 4  an out-of-date test corrected
+20:29  agent 1  spot pip and Yarn refusals
+20:32  agent 3  the lead chat reads the task (part 2)
+20:33  agent 1  warn: package.json, no Node.js
+20:37  agent 4  an out-of-date test corrected (part 2)
+20:50  agent 2  check for secrets before push
+20:50  lead     version number and notes
+20:51  agent 2  no empty pull request (part 2)
+20:51  agent 1  review: name a closed folder
+20:57  agent 1  review: downloads in smoke
+21:07  agent 2  review: check for secrets
+21:09  agent 1  review: smaller points
+21:11  lead     review: last two points
