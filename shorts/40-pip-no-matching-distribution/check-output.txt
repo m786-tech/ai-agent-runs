@@ -1,0 +1,96 @@
+pip 26.2.1
+
+== 429 (plain): 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8000/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 429 -v: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8000/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 429 -vv: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: yes
+  Looking in indexes: http://127.0.0.1:8000/simple/
+  Could not fetch URL http://127.0.0.1:8000/simple/shop-pricing/: 429 Client Error: Too Many Requests for url: http://127.0.0.1:8000/simple/shop-pricing/ - skipping
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 403 (plain): 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8001/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 403 -v: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8001/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 403 -vv: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: yes
+  Looking in indexes: http://127.0.0.1:8001/simple/
+  Could not fetch URL http://127.0.0.1:8001/simple/shop-pricing/: 403 Client Error: Forbidden for url: http://127.0.0.1:8001/simple/shop-pricing/ - skipping
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 404 (plain): 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8002/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 404 -v: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: NO
+  Looking in indexes: http://127.0.0.1:8002/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 404 -vv: 3 runs, 1 distinct result(s)
+exit 1, requests 1, status in output: yes
+  Looking in indexes: http://127.0.0.1:8002/simple/
+  Could not fetch URL http://127.0.0.1:8002/simple/shop-pricing/: 404 Client Error: Not Found for url: http://127.0.0.1:8002/simple/shop-pricing/ - skipping
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 503 (plain): 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: NO
+  Looking in indexes: http://127.0.0.1:8003/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 503 -v: 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: NO
+  Looking in indexes: http://127.0.0.1:8003/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 503 -vv: 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: yes
+  Looking in indexes: http://127.0.0.1:8003/simple/
+  Could not fetch URL http://127.0.0.1:8003/simple/shop-pricing/: HTTPConnectionPool(host='127.0.0.1', port=8003): Max retries exceeded with url: /simple/shop-pricing/ (Caused by ResponseError('too many 503 error responses')) - skipping
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 429 with Retry-After (plain): 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: NO
+  Looking in indexes: http://127.0.0.1:8004/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 429 with Retry-After -v: 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: NO
+  Looking in indexes: http://127.0.0.1:8004/simple/
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing
+
+== 429 with Retry-After -vv: 3 runs, 1 distinct result(s)
+exit 1, requests 6, status in output: yes
+  Looking in indexes: http://127.0.0.1:8004/simple/
+  Could not fetch URL http://127.0.0.1:8004/simple/shop-pricing/: 429 Client Error: Too Many Requests for url: http://127.0.0.1:8004/simple/shop-pricing/ - skipping
+  ERROR: Could not find a version that satisfies the requirement shop-pricing (from versions: none)
+  ERROR: No matching distribution found for shop-pricing

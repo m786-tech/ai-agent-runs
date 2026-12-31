@@ -1,0 +1,37 @@
+
+pip 26.3.1
+== 429 plain: lines with the status: 0
+== 429 plain-v: lines with the status: 0
+== 429 plain-vv: lines with the status: 2
+-- full plain output, 429
+Looking in indexes: http://127.0.0.1:8101/simple/
+ERROR: Could not find a version that satisfies the requirement shop-vat (from versions: none)
+ERROR: No matching distribution found for shop-vat
+== 403 plain: lines with the status: 0
+== 403 plain-v: lines with the status: 0
+== 403 plain-vv: lines with the status: 2
+-- full plain output, 403
+Looking in indexes: http://127.0.0.1:8102/simple/
+ERROR: Could not find a version that satisfies the requirement shop-vat (from versions: none)
+ERROR: No matching distribution found for shop-vat
+== 404 plain: lines with the status: 0
+== 404 plain-v: lines with the status: 0
+== 404 plain-vv: lines with the status: 2
+-- full plain output, 404
+Looking in indexes: http://127.0.0.1:8103/simple/
+ERROR: Could not find a version that satisfies the requirement shop-vat (from versions: none)
+ERROR: No matching distribution found for shop-vat
+== 500 plain: lines with the status: 0
+== 500 plain-v: lines with the status: 0
+== 500 plain-vv: lines with the status: 6
+-- full plain output, 500
+Looking in indexes: http://127.0.0.1:8104/simple/
+ERROR: Could not find a version that satisfies the requirement shop-vat (from versions: none)
+ERROR: No matching distribution found for shop-vat
+== 503 plain: lines with the status: 0
+== 503 plain-v: lines with the status: 0
+== 503 plain-vv: lines with the status: 6
+-- full plain output, 503
+Looking in indexes: http://127.0.0.1:8105/simple/
+ERROR: Could not find a version that satisfies the requirement shop-vat (from versions: none)
+ERROR: No matching distribution found for shop-vat

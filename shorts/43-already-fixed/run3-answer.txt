@@ -1,0 +1,11 @@
+I couldn't reproduce SHOP-41 in this repo: a second payment is already refused, so I made no fix to the production code.
+
+`Order.Pay()` (`src/Shop/Order.cs:23`) throws `InvalidOperationException("Only a placed order can be paid.")` unless the order is still `Placed`. That covers both paid and shipped orders. `Status` has a private setter, so other code can't set it back to `Placed`.
+
+No test covered this, so I added `TestPayTwice` in `tests/Shop.Tests/OrderTests.cs`. It checks that the second `Pay()` throws and that the order stays `Paid`. All 3 tests pass. The change is not committed.
+
+Before you close the ticket, check where the double payment was seen:
+- **Older version:** the environment in the report may be running a build from before this check existed.
+- **Different code:** this repo has no payment provider, storage or API code. If a customer was really charged twice, the cause is probably in the calling code. For example, two simultaneous requests could each load the order as `Placed`, or the card could be charged before `Pay()` is called. The check in `Order` can't prevent either of those.
+
+If you have the reproduction steps from the ticket or can point me to the code that calls `Pay()`, I can look into it there.

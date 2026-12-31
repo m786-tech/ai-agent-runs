@@ -1,0 +1,20 @@
+diff --git a/tests/Shop.Tests/OrderTests.cs b/tests/Shop.Tests/OrderTests.cs
+index 4357da6..2069da4 100644
+--- a/tests/Shop.Tests/OrderTests.cs
++++ b/tests/Shop.Tests/OrderTests.cs
+@@ -11,6 +11,15 @@ public class OrderTests
+         Assert.Equal(OrderStatus.Shipped, order.Status);
+     }
+ 
++    [Fact]
++    public void TestPayTwiceIsRefused()
++    {
++        var order = new Order(Guid.NewGuid(), DateTimeOffset.UtcNow, [new OrderLine("Mug", 1, 9.90m)]);
++        order.Pay();
++        Assert.Throws<InvalidOperationException>(() => order.Pay());
++        Assert.Equal(OrderStatus.Paid, order.Status);
++    }
++
+     [Fact]
+     public void TestInvoice()
+     {

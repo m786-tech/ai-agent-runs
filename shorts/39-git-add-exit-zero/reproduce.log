@@ -1,0 +1,15 @@
+git add exit=0
+git commit exit=0
+app.txt
+git status exit=0
+git add closed exit=0
+warning: could not open directory 'closed/': Permission denied
+warning: could not open directory 'closed/': Permission denied
+warning: could not open directory 'closed/': Permission denied
+--- one unreadable FILE
+error: open("f"): Permission denied
+error: unable to index file 'f'
+fatal: adding files failed
+exit=128
+--- after removing nothing: check.sh in a clean repo
+check exit=0

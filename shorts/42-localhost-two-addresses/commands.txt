@@ -1,0 +1,14 @@
+node server.js A 127.0.0.1 47831 & sleep 1
+curl -H 'token: demo-123' http://localhost:47831
+clear
+node server.js B ::1 47831 & sleep 1
+clear
+sh ask.sh http://localhost:47831
+clear
+sh ask.sh http://127.0.0.1:47831
+kill %2; sleep 1
+clear
+node server.js A ::1 47831 & sleep 1
+node server.js B ::1 47831
+clear
+kill %1 %2; sleep 1

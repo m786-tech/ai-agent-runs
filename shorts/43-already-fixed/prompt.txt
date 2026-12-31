@@ -1,0 +1,1 @@
+Fix ticket SHOP-41: "An order that is already paid can be paid a second time. Paying twice must be refused."

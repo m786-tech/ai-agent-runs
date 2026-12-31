@@ -1,0 +1,13 @@
+du -h disk/ext4.vhdx
+wsl -d short-41 -- dd if=/dev/urandom of=/big bs=1M count=3072 conv=fsync
+du -h disk/ext4.vhdx
+clear
+wsl -d short-41 -- rm /big
+wsl -d short-41 -- df -h /
+du -h disk/ext4.vhdx
+clear
+wsl --terminate short-41
+powershell -File compact.ps1 disk/ext4.vhdx
+cp disk/ext4.vhdx copy.vhdx
+powershell -File compact.ps1 copy.vhdx
+du -h copy.vhdx

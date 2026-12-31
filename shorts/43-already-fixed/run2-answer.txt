@@ -1,0 +1,11 @@
+The bug in SHOP-41 doesn't exist in this code: paying an order twice is already refused, so I made no production change. `Order.Pay()` (`src/Shop/Order.cs:23`) throws `InvalidOperationException("Only a placed order can be paid.")` for any order that isn't in the `Placed` status, which covers both paid and shipped orders.
+
+No test covered this, so I added `TestPayTwiceIsRefused` to `tests/Shop.Tests/OrderTests.cs`. It checks that the second `Pay()` throws and the order stays `Paid`. All 3 tests pass, and the change is not committed.
+
+If someone really saw a double payment, the cause is probably outside this code:
+- **Older version:** the deployed build may not have this check. The repo has only one commit, so I can't tell when it was added.
+- **Calling code:** whatever calls `Pay()` isn't in this repo. It could charge the customer before calling `Pay()`, or two simultaneous requests could each load the order as `Placed` and both succeed.
+
+There is also an unused `Result` type with `Failure(code, message)` in the project. If the ticket meant returning an error instead of throwing an exception, that would be a different change to `Pay()`.
+
+Does the ticket say where the double payment was seen, or how to reproduce it? If not, I'd close it with this test as the evidence.
