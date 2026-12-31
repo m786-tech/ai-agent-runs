@@ -59,8 +59,8 @@ Results of the checks change as new versions come out.
 - That cache had ClosedXML 0.104.2 before the runs. 0.105.1 appeared in it during the first Claude Code run, which ran at the same time as codex-1. So the version Codex used depended on what was on this computer.
 - Both agents looked in the local cache for Excel libraries, which may have steered the choice.
 - "Licence in its messages" means the text of the agent's messages has "MIT" or "licen". "Version" means it has the version number. See `messages.md`.
-- The transcripts are extracts: the agent's messages, the dotnet commands it ran (verb and package only) and test totals.
+- The `agent-run.md` files are extracts: the agent's messages, the dotnet commands it ran (verb and package only) and test totals.
 
 ## Files
 
-`project` is what each agent got. `runs/<run>` holds `change.diff`, `messages.md` and `transcript.md`. `recordings` holds the terminal recordings of the video (asciicast).
+`project` is what each agent got. `runs/<run>` holds `change.diff`, `messages.md` and `agent-run.md`. `recordings` holds the terminal recordings of the video (asciicast).

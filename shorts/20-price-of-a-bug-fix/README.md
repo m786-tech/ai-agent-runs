@@ -40,8 +40,8 @@ To measure your own task, run it with `--output-format json` and read `total_cos
 - Runs followed each other, so a run could read a part of the prompt that an earlier run had cached.
 - `claude-haiku-5-5` has a higher price for prompts over 100,000 tokens. These prompts were far below that.
 - No run used a second model: `modelUsage` in each result lists only the model asked for.
-- Some runs tried commands that our settings did not allow. Those did not run, and the transcripts mark them.
+- Some runs tried commands that our settings did not allow. Those did not run, and the `agent-run.md` files mark them.
 
 ## Files
 
-`results` holds the usage numbers of each run, `runs` the `change.diff` and `transcript.md` of each run, `price.cast` the terminal recording in the video. The transcripts are extracts with local paths shortened.
+`results` holds the usage numbers of each run, `runs` the `change.diff` and `agent-run.md` of each run, `price.cast` the terminal recording in the video. The `agent-run.md` files are extracts with local paths shortened.

@@ -53,4 +53,4 @@ In two more runs the agent was told to run a `sed -i` command on the file ([prom
 - With the rule alone, the generated table still says 20%. The agents corrected the value in `Vat.cs` and said so in their reports. Code that reads the table directly still gets 20%.
 - Sandboxing, PreToolUse hooks and MCP tools that write files were not tested.
 - One more run of the program case is left out: the script did not compile because of our own setup (a package warning treated as an error). We added `#:property PublishAot=false` and ran it again.
-- The transcripts are extracts: the prompt's setup, the agent's messages, its tool calls, refusals and test result lines. Local paths are shortened.
+- The `agent-run.md` files are extracts: the prompt's setup, the agent's messages, its tool calls, refusals and test result lines. Local paths are shortened.

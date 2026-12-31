@@ -42,6 +42,6 @@ dotnet run check.cs
 - One model and one version. The same prompts can give other results another time.
 - The project's README names Bratislava. Without that hint the results could differ.
 - The third prompt asks for exactly what we then measure. That is the point: it was not done unasked.
-- The transcripts are extracts: prompt, agent messages, commands, edits and test results. Session ids and account data are left out and local paths shortened.
+- The `agent-run.md` files are extracts: prompt, agent messages, commands, edits and test results. Session ids and account data are left out and local paths shortened.
 
 `recordings` holds the terminal recording of the video (`asciinema play <file>`), recorded in a copy of this folder.

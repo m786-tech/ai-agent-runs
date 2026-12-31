@@ -42,5 +42,5 @@ dotnet run check.cs
 - One small task and three runs per case. This is no general comparison of the agents.
 - The case without the written rule was run with Claude Code only.
 - Other versions, models or settings can give other results.
-- The transcripts are extracts: prompt, the agent's messages, commands, edits and test results. Session ids and account data are left out, local paths are shortened.
+- The `agent-run.md` files are extracts: prompt, the agent's messages, commands, edits and test results. Session ids and account data are left out, local paths are shortened.
 - In the video's terminal recordings the waits are cut.

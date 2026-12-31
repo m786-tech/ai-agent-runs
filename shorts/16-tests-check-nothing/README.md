@@ -48,7 +48,7 @@ To break the code by hand, copy `runs/claude-code-1/ShippingTests.cs` to `projec
 | Folder | What is in it |
 |---|---|
 | `project` | The class and the empty test project, as the agents got it (`test.sh` was added afterwards) |
-| `runs` | Per run: `transcript.md`; for the first six also `ShippingTests.cs` and `change.diff`; for the survivor runs `answer.md` |
+| `runs` | Per run: `agent-run.md`; for the first six also `ShippingTests.cs` and `change.diff`; for the survivor runs `answer.md` |
 | `recordings` | The terminal recordings in the video, asciicast format. In the video the waits are cut |
 
-The transcripts are extracts: the prompt, the agent's messages, its commands and the test result lines. Local paths are shortened. For the survivor prompt the project also held a Stryker tool manifest and a one-line setting for the MSBuild path.
+The `agent-run.md` files are extracts: the prompt, the agent's messages, its commands and the test result lines. Local paths are shortened. For the survivor prompt the project also held a Stryker tool manifest and a one-line setting for the MSBuild path.

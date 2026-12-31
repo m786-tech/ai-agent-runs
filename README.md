@@ -35,7 +35,7 @@ Two of the three Claude Code runs also left a comment in the code saying that ba
 
 ## A tool
 
-We asked Claude Code why order 1042 has not been shipped, once [without a tool](runs/mcp-tool/without-tool/transcript.md) and once [with a small MCP server](runs/mcp-tool/with-tool/transcript.md). The [server](mcp-server) is one C# file with one tool. The order is made up. To try it:
+We asked Claude Code why order 1042 has not been shipped, once [without a tool](runs/mcp-tool/without-tool/agent-run.md) and once [with a small MCP server](runs/mcp-tool/with-tool/agent-run.md). The [server](mcp-server) is one C# file with one tool. The order is made up. To try it:
 
 ```
 dotnet build mcp-server
@@ -51,7 +51,7 @@ Each folder in [shorts](shorts) belongs to one later video and has its own READM
 - One small task and three runs per agent are no general comparison of the agents.
 - Other versions, models or settings can give other results. So can another run of the same ones.
 - The first Codex runs failed because of our own setup and are not counted.
-- The transcripts are extracts. They hold the prompt, the agent's messages, its commands and edits, and the test results. We left out the other output, session ids and account data, and shortened local paths.
+- The `agent-run.md` files are extracts. They hold the prompt, the agent's messages, its commands and edits, and the test results. We left out the other output, session ids and account data, and shortened local paths.
 
 ## Folders
 
@@ -59,9 +59,9 @@ Each folder in [shorts](shorts) belongs to one later video and has its own READM
 |---|---|
 | `project` | The project as each agent got it |
 | `prompts` | The prompts, word for word |
-| `runs` | Per run: `transcript.md` and `change.diff` |
+| `runs` | Per run: `agent-run.md` and `change.diff` |
 | `hidden-test`, `wrong-fixes` | What `check.cs` uses |
-| `recordings` | The terminal recordings in the videos, in asciicast format. `asciinema play <file>` plays them. In the videos the waits are cut |
+| `recordings` | The terminal recordings in the videos, in asciicast format. `asciinema play <file>` plays them. In the videos the waits are cut. Some recordings show `agent-run.md` under its old name, `transcript.md` |
 | `skill`, `mcp-server` | The skill and the MCP server |
 
 ## License

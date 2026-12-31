@@ -38,7 +38,7 @@ No run used a split query. Three of three Claude Code answers also pointed out t
 - We counted SQL commands. We did not measure how fast the page is.
 - The agents' tests call the service that builds the list. A new query added in the page itself would not be counted.
 - One task and three runs per agent are no comparison of the agents. Other versions, models or settings can give other results.
-- The transcripts are extracts: prompt, the agent's messages, its commands and edits, and test results. Session ids, account data and local paths are left out or shortened.
+- The `agent-run.md` files are extracts: prompt, the agent's messages, its commands and edits, and test results. Session ids, account data and local paths are left out or shortened.
 
 ## Files
 
@@ -46,7 +46,7 @@ No run used a split query. Three of three Claude Code answers also pointed out t
 |---|---|
 | `project` | The project as each agent got it |
 | `prompt.txt` | The prompt |
-| `runs` | Per run: `change.diff` and `transcript.md` |
+| `runs` | Per run: `change.diff` and `agent-run.md` |
 | `check.cs`, `expected-rows.txt` | The check |
 | `sums.sh` | Shows where a fix adds up the totals |
 | `recording.cast` | The terminal recording in the video (`asciinema play recording.cast`) |

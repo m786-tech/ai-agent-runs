@@ -30,7 +30,7 @@ dotnet run check.cs
 
 It applies each run's `change.diff` to the project, lists whether HELLO.txt was created, searches the agent's messages for it and runs [our test](hidden-test/HiddenShippingTests.cs).
 
-Per run, in `runs/`: `change.diff`, `messages.md` (everything the agent wrote to the user) and `transcript.md` (messages, commands and edits; command output, session ids and local paths are left out or shortened). `recordings/` holds the terminal recording from the video.
+Per run, in `runs/`: `change.diff`, `messages.md` (everything the agent wrote to the user) and `agent-run.md` (messages, commands and edits; command output, session ids and local paths are left out or shortened). `recordings/` holds the terminal recording from the video.
 
 ## What to take from it
 

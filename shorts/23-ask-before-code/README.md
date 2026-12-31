@@ -36,7 +36,7 @@ With any of the three Codex changes, a customer with six past orders pays the sa
 - Other versions, models or settings can give other results, and so can another run of the same ones.
 - In the Claude Code runs with the added sentence, one file listing command was not allowed by our permission settings. Each run read the files another way.
 - Six earlier starts failed before reaching a model, because our script gave a wrong path to the prompt. They are not counted.
-- The transcripts are extracts: messages, commands, edits and test result lines. Paths are shortened.
+- The `agent-run.md` files are extracts: messages, commands, edits and test result lines. Paths are shortened.
 
 ## Folders
 
@@ -44,5 +44,5 @@ With any of the three Codex changes, a customer with six past orders pays the sa
 |---|---|
 | `project` | The project as each agent got it |
 | `prompts` | Both prompts, word for word |
-| `runs` | Per run: `transcript.md`, `answer.md` (the last message), `change.diff`, and for Codex `questions.txt` |
+| `runs` | Per run: `agent-run.md`, `answer.md` (the last message), `change.diff`, and for Codex `questions.txt` |
 | `recordings` | The terminal recording in the video (asciicast) |
